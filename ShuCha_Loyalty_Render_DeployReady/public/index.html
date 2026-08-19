@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#825b2e">
+<title>ShūChá Loyalty</title>
+<style>
+:root{--brown:#825b2e;--cream:#f7f1e7;--paper:#fffdf9;--green:#66845c;--red:#c95d4c}
+*{box-sizing:border-box}body{margin:0;background:#eee8df;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#4d3724}
+.app{width:430px;max-width:100%;min-height:100vh;margin:auto;background:var(--paper);padding-bottom:78px;box-shadow:0 0 30px #0001}
+header{padding:20px;background:linear-gradient(#fffdf9,#fbf5eb);text-align:center}.logo{font:26px Georgia;color:var(--brown)}.han{font-size:18px}
+.page{display:none;padding:16px}.page.active{display:block}.card{background:#fff;border:1px solid #eadfce;border-radius:16px;padding:16px;margin:10px 0;box-shadow:0 4px 14px #825b2e0c}
+.hero{background:linear-gradient(135deg,#825b2e,#a67b49);color:white;border-radius:18px;padding:18px;margin:10px 0}
+.points{font-size:38px;font-weight:800;color:var(--brown)}.muted{font-size:13px;color:#8b7866}
+.progress{height:8px;background:#eadfce;border-radius:8px;overflow:hidden}.progress i{display:block;height:100%;background:var(--brown)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#fbf7f0;padding:14px;border-radius:12px}.stat b{display:block;font-size:18px;margin-top:5px}
+button{border:0;border-radius:11px;padding:11px 14px;background:var(--brown);color:white;font-weight:700}button.alt{background:#eee4d5;color:var(--brown)}button.full{width:100%}
+input{width:100%;padding:13px;border:1px solid #dfd1bf;border-radius:11px;margin:6px 0 10px;font-size:15px}
+.item{padding:13px 0;border-bottom:1px solid #eee4d8}.item:last-child{border:0}.good{color:var(--green)}.bad{color:var(--red)}
+.badge{font-size:11px;background:#efe5d7;color:var(--brown);padding:5px 8px;border-radius:20px}
+.reward{display:flex;gap:12px;align-items:center}.cup{width:60px;height:60px;border-radius:14px;background:#eee0c7;display:grid;place-items:center;font-size:28px}
+.nav{position:fixed;bottom:0;width:430px;max-width:100%;background:white;border-top:1px solid #eadfce;display:flex;justify-content:space-around;padding:8px 2px}
+.nav button{background:none;color:#806b56;padding:6px;font-size:11px}.nav button.active{color:var(--brown)}
+.toast{position:fixed;bottom:85px;left:50%;transform:translateX(-50%);background:#3f3023;color:#fff;padding:12px 16px;border-radius:12px;display:none;z-index:9}
+.qr{width:180px;height:180px;object-fit:contain}.hidden{display:none}.staff-only{display:none}
+.small{font-size:12px}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div class="logo">ShūChá</div><div class="han">姝茶</div></header>
+
+<section id="home" class="page active">
+  <div class="card">
+    <div class="muted">Tra cứu điểm</div>
+    <input id="customerPhone" inputmode="tel" placeholder="Nhập số điện thoại">
+    <button class="full" onclick="loadCustomer()">Xem điểm của tôi</button>
+  </div>
+  <div class="card"><div class="muted">Xin chào 👋</div><h2 id="name">Khách ShūChá</h2><span class="badge">Thành viên</span></div>
+  <div class="card"><div class="muted">Điểm hiện tại</div><div class="points" id="points">0</div><div class="muted" id="next">200 điểm để nhận Voucher 50.000đ</div><div class="progress"><i id="bar" style="width:0%"></i></div><div style="margin-top:10px"><button onclick="show('rewards')">Đổi quà</button></div></div>
+  <div class="hero"><b>HAPPY HOUR</b><h2 style="color:#fff">Tích x2 điểm</h2><div>14:00–17:00</div></div>
+  <div class="card" style="text-align:center"><img class="qr" src="/qr.png" alt="QR ShūChá"><b>QUÉT QR ĐỂ MỞ SHŪCHÁ</b><div class="muted">Khách có thể quét mã này bằng camera điện thoại.</div></div>
+</section>
+
+<section id="history" class="page"><div class="row"><h2>Lịch sử</h2><button class="alt" onclick="loadCustomer()">↻</button></div><div class="card" id="historyBox"></div></section>
+
+<section id="rewards" class="page"><div class="row"><h2>Đổi quà</h2><span class="badge" id="rewardPts">0 điểm</span></div><div id="rewardBox"></div></section>
+
+<section id="staff" class="page">
+  <h2>Nhân viên</h2>
+  <div class="card">
+    <input id="staffPassword" type="password" placeholder="Mật khẩu nhân viên">
+    <button class="alt" onclick="staffLogin()">Mở quyền nhân viên</button>
+  </div>
+  <div id="staffPanel" class="staff-only">
+    <div class="card">
+      <label class="muted">Số điện thoại khách</label><input id="phone" inputmode="tel" value="0900000000">
+      <label class="muted">Tên khách (không bắt buộc)</label><input id="customerName" placeholder="Tên khách">
+      <label class="muted">Tổng tiền</label><input id="amount" type="number" placeholder="68000">
+      <div class="muted">10.000đ = 1 điểm</div>
+      <div class="hero" style="text-align:center"><div>Dự kiến cộng</div><strong style="font-size:32px" id="calc">0</strong> điểm</div>
+      <button class="full" onclick="order()">Cộng điểm</button>
+    </div>
+    <div id="confirm" class="card hidden" style="text-align:center"><div class="muted">MÃ ĐƠN</div><h2 id="code"></h2><div id="added"></div></div>
+  </div>
+</section>
+
+<section id="admin" class="page">
+  <h2>Quản trị</h2>
+  <div class="card">
+    <input id="adminPassword" type="password" placeholder="Mật khẩu quản trị">
+    <button class="alt" onclick="adminLogin()">Mở quản trị</button>
+  </div>
+  <div id="adminPanel" class="staff-only">
+    <div class="grid">
+      <div class="stat">Khách hàng<b id="customers">0</b></div><div class="stat">Đơn hàng<b id="orders">0</b></div>
+      <div class="stat">Điểm phát<b id="earned">0</b></div><div class="stat">Điểm dùng<b id="used">0</b></div>
+    </div>
+    <div class="card"><b>QR website</b><p class="muted">Mở ảnh QR để tải/in tại quầy.</p><a href="/qr.png" target="_blank"><button>Mở QR</button></a></div>
+  </div>
+</section>
+
+<div class="nav">
+  <button class="active" onclick="show('home',this)">⌂<br>Trang chủ</button>
+  <button onclick="show('history',this)">◷<br>Lịch sử</button>
+  <button onclick="show('rewards',this)">🎁<br>Đổi quà</button>
+  <button onclick="show('staff',this)">▣<br>Nhân viên</button>
+  <button onclick="show('admin',this)">▤<br>Quản trị</button>
+</div>
+<div id="toast" class="toast"></div>
+</div>
+
+<script>
+let phone = new URLSearchParams(location.search).get('phone') || localStorage.getItem('shucha_phone') || '';
+let customer = null, staffPassword = '', adminPassword = '';
+const $ = id => document.getElementById(id);
+function toast(t){$('toast').textContent=t;$('toast').style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>$('toast').style.display='none',2400)}
+async function api(url,opt){const r=await fetch(url,opt);const x=await r.json();if(!r.ok)throw Error(x.error||'Có lỗi');return x}
+
+async function loadCustomer(){
+  const p = ($('customerPhone').value || phone).trim();
+  if(!p)return toast('Nhập số điện thoại trước nhé.');
+  try{
+    phone=p; localStorage.setItem('shucha_phone',phone);
+    $('customerPhone').value=phone;
+    customer=await api('/api/customer?phone='+encodeURIComponent(phone));
+    $('name').textContent=customer.name;
+    $('points').textContent=customer.points;
+    $('rewardPts').textContent=customer.points+' điểm';
+    $('bar').style.width=Math.min(100,customer.points/200*100)+'%';
+    $('next').textContent=Math.max(0,200-customer.points)+' điểm nữa → mốc 200 điểm';
+    $('historyBox').innerHTML=customer.history.map(x=>`<div class="item row"><div>🧋 <b>${x.item_name}</b><div class="muted">${x.date} · ${x.time}${x.amount?' · '+Number(x.amount).toLocaleString('vi-VN')+'đ':''}</div></div><b class="${x.points>=0?'good':'bad'}">${x.points>=0?'+':''}${x.points}</b></div>`).join('')||'<span class="muted">Chưa có giao dịch</span>';
+    renderRewards();
+  }catch(e){toast(e.message)}
+}
+async function renderRewards(){
+  try{
+    const rewards=await api('/api/rewards');
+    $('rewardBox').innerHTML=rewards.map(r=>`<div class="card reward"><div class="cup">🧋</div><div><b>${r.name}</b><div class="muted">${r.cost} điểm</div><button onclick="redeem(${r.id})">Đổi ngay</button></div></div>`).join('');
+  }catch(e){toast(e.message)}
+}
+function show(id,b){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));$(id).classList.add('active');document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));if(b)b.classList.add('active');if(id==='history'||id==='rewards')loadCustomer();if(id==='admin'&&adminPassword)stats()}
+$('amount').addEventListener('input',e=>$('calc').textContent=Math.floor((+e.target.value||0)/10000));
+
+function staffLogin(){
+  staffPassword=$('staffPassword').value;
+  if(!staffPassword)return toast('Nhập mật khẩu.');
+  $('staffPanel').style.display='block'; toast('Đã mở quyền nhân viên.');
+}
+function adminLogin(){
+  adminPassword=$('adminPassword').value;
+  if(!adminPassword)return toast('Nhập mật khẩu.');
+  $('adminPanel').style.display='block'; stats();
+}
+async function order(){
+  try{
+    const p=$('phone').value.trim(), a=+$('amount').value, n=$('customerName').value.trim();
+    const x=await api('/api/order',{method:'POST',headers:{'Content-Type':'application/json','x-staff-password':staffPassword},body:JSON.stringify({phone:p,amount:a,name:n})});
+    $('code').textContent=x.order;$('added').textContent='Đã cộng '+x.points+' điểm · số dư '+x.balance+' điểm';$('confirm').classList.remove('hidden');
+    phone=p;$('customerPhone').value=p;toast('Cộng điểm thành công');loadCustomer();
+  }catch(e){toast(e.message)}
+}
+async function redeem(rewardId){
+  try{
+    if(!phone)return toast('Khách cần nhập số điện thoại trước.');
+    const x=await api('/api/redeem',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,rewardId})});
+    toast('Đổi '+x.reward+' thành công');loadCustomer();
+  }catch(e){toast(e.message)}
+}
+async function stats(){
+  try{
+    const x=await api('/api/stats',{headers:{'x-staff-password':adminPassword}});
+    ['customers','orders','earned','used'].forEach(k=>$(k).textContent=Number(x[k]).toLocaleString('vi-VN'));
+  }catch(e){toast(e.message)}
+}
+
+$('customerPhone').value=phone;
+renderRewards();
+if(phone)loadCustomer();
+</script>
+</body>
+</html>
